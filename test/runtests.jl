@@ -992,6 +992,24 @@ collect_structarray_rec(t) = collect_structarray(t, initializer = initializer)
     itr = (i for i in 0:-1)
     tuple_itr = ((a = i+1, b = i-1) for i in itr)
     @test collect_structarray_rec(tuple_itr) == StructArray((a = Int[], b = Int[]))
+
+    # empty, and inference can tell
+    rows = [(a = 1, b = 2.0)]
+    s = StructVector(x for x in rows if false)
+    @test isempty(s)
+    @test eltype(s) == @NamedTuple{a::Int, b::Float64}
+    @test eltype(StructVector(Iterators.filter(_ -> false, rows))) == eltype(s)
+
+    s = StructVector((c = x.a,) for x in rows if false)
+    @test isempty(s)
+    @test s.c isa Vector{Int}
+    @test typeof(s) == typeof(StructVector((c = x.a,) for x in empty(rows)))
+    @test eltype(StructVector(Iterators.filter(_ -> false, Iterators.map(x -> (c = x.a,), rows)))) == eltype(s)
+
+    s = collect_structarray_rec((c = x.a, d = (e = x.b,)) for x in rows if false)
+    @test isempty(s)
+    @test eltype(s) == @NamedTuple{c::Int, d::@NamedTuple{e::Float64}}
+    @test s.d isa StructVector{@NamedTuple{e::Float64}}
 end
 
 @testset "collecttuples" begin
@@ -1337,8 +1355,7 @@ end
         ("HasLength", () -> itr),
         ("StructArray", () -> StructArray(itr)),
         ("SizeUnknown", () -> (x for x in itr if isodd(x.a))),
-        # Broken due to https://github.com/JuliaArrays/StructArrays.jl/issues/100:
-        # ("empty", (x for x in itr if false)),
+        ("empty", () -> (x for x in itr if false)),
         ("stateful", () -> Iterators.Stateful(itr)),
     ]
     @testset "$destlabel $itrlabel" for (destlabel, dest) in dest_examples,
