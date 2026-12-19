@@ -1010,6 +1010,14 @@ collect_structarray_rec(t) = collect_structarray(t, initializer = initializer)
     @test isempty(s)
     @test eltype(s) == @NamedTuple{c::Int, d::@NamedTuple{e::Float64}}
     @test s.d isa StructVector{@NamedTuple{e::Float64}}
+
+    # same eltype as `map` over an empty source, also for structs, tuples and type-unstable functions
+    for f in (x -> Complex(x.a, x.b), x -> (x.a, x.b), x -> x.a > 0 ? (c = x.a,) : (c = x.b,))
+        @test eltype(StructVector(f(x) for x in rows if false)) == eltype(map(f, empty(rows)))
+    end
+
+    # with no type information, the same error as for `x for x in []`
+    @test_throws ArgumentError StructVector(x for x in [] if false)
 end
 
 @testset "collecttuples" begin
