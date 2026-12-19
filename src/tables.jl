@@ -26,10 +26,11 @@ function try_compatible_columns(rows::R, s::StructArray) where {R}
     hasfields(T) || return nothing
     schema = _schema(staticschema(T))
     schema == Tables.schema(rows) || return nothing
-    # Arrays can expose table columns other than the fields of their elements.
-    cols = Tables.columntable(rows)
+    # Arrays can expose table columns other than the fields of their elements, so check
+    # the columns before converting them (`Tables.columns` is O(1) with column access).
+    cols = Tables.columns(rows)
     schema == Tables.schema(cols) || return nothing
-    return cols
+    return Tables.columntable(cols)
 end
 try_compatible_columns(rows::StructArray{T}, s::StructArray{T}) where {T} = Tables.columntable(rows)
 try_compatible_columns(rows::StructArray{R}, s::StructArray{S}) where {R,S} = nothing
